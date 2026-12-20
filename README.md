@@ -1,5 +1,9 @@
 # C#V Loop Invariant
 
+[![Build status](https://ci.appveyor.com/api/projects/status/37kb2qp8gw2hp6i8?svg=true)](https://ci.appveyor.com/project/dlebansais/loopinvariant)
+[![codecov](https://codecov.io/gh/C-Sharp-V/LoopInvariant/graph/badge.svg?token=OpLEux8orO)](https://codecov.io/gh/C-Sharp-V/LoopInvariant)
+[![CodeFactor](https://www.codefactor.io/repository/github/c-sharp-v/loopinvariant/badge)](https://www.codefactor.io/repository/github/c-sharp-v/loopinvariant)
+[![Mutation testing badge](https://img.shields.io/endpoint?style=flat&url=https%3A%2F%2Fbadge-api.stryker-mutator.io%2Fgithub.com%2FC-Sharp-V%2FLoopInvariant%2Fmaster)](https://dashboard.stryker-mutator.io/reports/github.com/C-Sharp-V/LoopInvariant/master)
 [![NuGet](https://img.shields.io/nuget/v/C-Sharp-V.LoopInvariant.svg)](https://www.nuget.org/packages/C-Sharp-V.LoopInvariant)
 
 Use the C#V Loop Invariant package in your project to write loop invariants for the C#V contract verification. Loop invariants are written in plain C#, with calls of a small helper class that this package adds to your project, and the code compiles with the regular C# compiler.

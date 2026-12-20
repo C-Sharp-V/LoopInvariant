@@ -26,7 +26,7 @@ public sealed class LoopGenerator : IIncrementalGenerator
     /// </summary>
     public static string ToolVersion { get; } = typeof(LoopGenerator).Assembly.GetName().Version.ToString(3);
 
-    /// <inheritdoc/>
+    /// <inheritdoc cref="IIncrementalGenerator.Initialize(IncrementalGeneratorInitializationContext)"/>
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
         IncrementalValueProvider<bool> IsSupportedProvider = context.ParseOptionsProvider.Select(static (options, cancellationToken) => IsSupported(options));
