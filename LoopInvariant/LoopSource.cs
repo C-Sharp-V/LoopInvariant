@@ -6,9 +6,9 @@ namespace CSharpV.Contracts;
 internal static class LoopSource
 {
     /// <summary>
-    /// The message of the exception thrown by the <c>Index</c> property, which is never evaluated in a loop invariant.
+    /// The message of the exception thrown by the <c>Position</c> property, which is never evaluated in a loop invariant.
     /// </summary>
-    public const string IndexMessage = "Index is defined only in loop invariants.";
+    public const string PositionMessage = "Position is defined only in loop invariants.";
 
     /// <summary>
     /// Gets the text of the generated class.
@@ -42,25 +42,25 @@ internal static class LoopSource
             extension<T>(global::System.Collections.Generic.IReadOnlyCollection<T> source)
             {
                 /// <summary>
-                /// Gets the number of elements that the enclosing <see langword="foreach"/> loop over this collection has processed before the current iteration. Use it only in the condition of a loop invariant.
+                /// Gets the position, from 0, of the element of this collection that the enclosing <see langword="foreach"/> loop processes, which is the number of elements processed before the current iteration. Use it only in the condition of a loop invariant.
                 /// </summary>
-                public int Index => throw new global::System.InvalidOperationException("{{IndexMessage}}");
+                public int Position => throw new global::System.InvalidOperationException("{{PositionMessage}}");
             }
 
             extension(string source)
             {
                 /// <summary>
-                /// Gets the number of characters that the enclosing <see langword="foreach"/> loop over this string has processed before the current iteration. Use it only in the condition of a loop invariant.
+                /// Gets the position, from 0, of the character of this string that the enclosing <see langword="foreach"/> loop processes, which is the number of characters processed before the current iteration. Use it only in the condition of a loop invariant.
                 /// </summary>
-                public int Index => throw new global::System.InvalidOperationException("{{IndexMessage}}");
+                public int Position => throw new global::System.InvalidOperationException("{{PositionMessage}}");
             }
 
             extension<T>(global::System.ReadOnlySpan<T> source)
             {
                 /// <summary>
-                /// Gets the number of elements that the enclosing <see langword="foreach"/> loop over this span has processed before the current iteration. Use it only in the condition of a loop invariant.
+                /// Gets the position, from 0, of the element of this span that the enclosing <see langword="foreach"/> loop processes, which is the number of elements processed before the current iteration. Use it only in the condition of a loop invariant.
                 /// </summary>
-                public int Index => throw new global::System.InvalidOperationException("{{IndexMessage}}");
+                public int Position => throw new global::System.InvalidOperationException("{{PositionMessage}}");
             }
         }
 

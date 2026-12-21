@@ -26,7 +26,7 @@ With an earlier language version, the package adds nothing to your project.
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="C-Sharp-V.LoopInvariant" Version="1.0.0">
+    <PackageReference Include="C-Sharp-V.LoopInvariant" Version="2.0.0">
         <PrivateAssets>all</PrivateAssets>
     </PackageReference>
 </ItemGroup>

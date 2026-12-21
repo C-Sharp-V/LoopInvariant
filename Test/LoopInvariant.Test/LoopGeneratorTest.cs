@@ -28,9 +28,9 @@ internal class LoopGeneratorTest
                 int count = 0;
                 foreach (int x in array)
                 {
-                    Loop.Invariant(count <= array.Index);
-                    Loop.Invariant(list.Index >= 0 && immutable.Index >= 0 && dictionary.Index >= 0 && set.Index >= 0);
-                    Loop.Invariant(text.Index >= 0 && span.Index >= 0 && readOnlySpan.Index >= 0);
+                    Loop.Invariant(count <= array.Position);
+                    Loop.Invariant(list.Position >= 0 && immutable.Position >= 0 && dictionary.Position >= 0 && set.Position >= 0);
+                    Loop.Invariant(text.Position >= 0 && span.Position >= 0 && readOnlySpan.Position >= 0);
 
                     count = count + 1;
                 }
@@ -69,7 +69,7 @@ internal class LoopGeneratorTest
 
     [Test]
     public void TestToolVersion()
-        => Assert.That(LoopGenerator.ToolVersion, Is.EqualTo("1.0.0"));
+        => Assert.That(LoopGenerator.ToolVersion, Is.EqualTo("2.0.0"));
 
     [Test]
     public void TestUsageCompiles()
@@ -80,13 +80,13 @@ internal class LoopGeneratorTest
     }
 
     [Test]
-    public void TestIndexBindsToLoop()
+    public void TestPositionBindsToLoop()
     {
         Compilation Compilation = Generation.Run(Usage, LanguageVersion.CSharp14, out _);
         SyntaxTree Tree = Compilation.SyntaxTrees.First();
         SemanticModel Model = Compilation.GetSemanticModel(Tree);
-        List<MemberAccessExpressionSyntax> IndexList = [.. Tree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>().Where(p => p.Name.Identifier.Text == "Index")];
-        List<string> ReceiverList = [.. IndexList.Select(p => GetExtensionReceiver(Model, p))];
+        List<MemberAccessExpressionSyntax> PositionList = [.. Tree.GetRoot().DescendantNodes().OfType<MemberAccessExpressionSyntax>().Where(p => p.Name.Identifier.Text == "Position")];
+        List<string> ReceiverList = [.. PositionList.Select(p => GetExtensionReceiver(Model, p))];
 
         Assert.That(ReceiverList, Is.EqualTo(new List<string>()
         {
@@ -102,7 +102,40 @@ internal class LoopGeneratorTest
     }
 
     [Test]
-    public void TestNoIndexOnEnumerable()
+    public void TestPositionWithLinq()
+    {
+        const string Source = """
+            namespace Sample;
+
+            using System.Collections.Generic;
+            using System.Linq;
+            using CSharpV.Contracts;
+
+            internal static class Usage
+            {
+                public static int Run(int[] array, List<int> list, string text)
+                {
+                    int count = 0;
+                    foreach (int x in array)
+                    {
+                        Loop.Invariant(count <= array.Position && list.Position >= 0 && text.Position >= 0);
+                        Loop.Invariant(array.Take(count).All(y => y >= 0));
+
+                        count = count + 1;
+                    }
+
+                    return count;
+                }
+            }
+            """;
+
+        Compilation Compilation = Generation.Run(Source, LanguageVersion.CSharp14, out _);
+
+        Assert.That(Generation.GetProblems(Compilation), Is.Empty);
+    }
+
+    [Test]
+    public void TestNoPositionOnEnumerable()
     {
         const string Source = """
             namespace Sample;
@@ -116,7 +149,7 @@ internal class LoopGeneratorTest
                 {
                     foreach (int x in values)
                     {
-                        Loop.Invariant(values.Index >= 0);
+                        Loop.Invariant(values.Position >= 0);
                     }
                 }
             }
@@ -166,7 +199,7 @@ internal class LoopGeneratorTest
     [TestCase("ReadCollection")]
     [TestCase("ReadString")]
     [TestCase("ReadSpan")]
-    public void TestIndexThrows(string methodName)
+    public void TestPositionThrows(string methodName)
     {
         const string Source = """
             namespace Sample;
@@ -177,11 +210,11 @@ internal class LoopGeneratorTest
 
             public static class Usage
             {
-                public static int ReadCollection() => new List<int>().Index;
+                public static int ReadCollection() => new List<int>().Position;
 
-                public static int ReadString() => "text".Index;
+                public static int ReadString() => "text".Position;
 
-                public static int ReadSpan() => new ReadOnlySpan<int>([1]).Index;
+                public static int ReadSpan() => new ReadOnlySpan<int>([1]).Position;
             }
             """;
 
@@ -189,7 +222,7 @@ internal class LoopGeneratorTest
         Assembly Assembly = Generation.Emit(Compilation);
         MethodInfo? Method = Assembly.GetType("Sample.Usage")?.GetMethod(methodName);
 
-        Assert.That(() => Method?.Invoke(null, null), Throws.TypeOf<TargetInvocationException>().With.InnerException.TypeOf<InvalidOperationException>().And.InnerException.Message.EqualTo("Index is defined only in loop invariants."));
+        Assert.That(() => Method?.Invoke(null, null), Throws.TypeOf<TargetInvocationException>().With.InnerException.TypeOf<InvalidOperationException>().And.InnerException.Message.EqualTo("Position is defined only in loop invariants."));
     }
 
     [Test]
@@ -201,7 +234,7 @@ internal class LoopGeneratorTest
 
         using IDisposable Scope = Assert.EnterMultipleScope();
         Assert.That(Attribute?.Tool, Is.EqualTo("C-Sharp-V.LoopInvariant"));
-        Assert.That(Attribute?.Version, Is.EqualTo("1.0.0"));
+        Assert.That(Attribute?.Version, Is.EqualTo("2.0.0"));
     }
 
     private static string GetExtensionReceiver(SemanticModel model, MemberAccessExpressionSyntax access)
