@@ -34,7 +34,7 @@ With an earlier language version, the package adds nothing to your project.
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="C-Sharp-V.LoopInvariant" Version="1.0.0">
+    <PackageReference Include="C-Sharp-V.LoopInvariant" Version="2.0.0">
         <PrivateAssets>all</PrivateAssets>
     </PackageReference>
 </ItemGroup>
@@ -85,41 +85,41 @@ The invariant is only the condition of the call, not the condition combined with
 
 A `break` statement needs no invariant: the invariants are not checked when the loop exits with `break`. A `continue` statement goes to the evaluation of the condition, where the invariants are checked.
 
-### Counting the elements of a `foreach` loop
+### The position in a `foreach` loop
 
-In a `foreach` loop, the invariant often depends on the number of elements already processed, which C# gives no name to. Write it as `<collection>.Index`, where `<collection>` is the collection of the loop:
+In a `foreach` loop, the invariant often depends on the number of elements already processed, which C# gives no name to. Write it as `<collection>.Position`, where `<collection>` is the collection of the loop:
 
 ```cs
 foreach (int x in values)
 {
-    Loop.Invariant(0 <= count && count <= values.Index);
+    Loop.Invariant(0 <= count && count <= values.Position);
 
     if (x > 0)
         count = count + 1;
 }
 ```
 
-`values.Index` is the number of elements of `values` that the loop has processed before the current iteration:
-+ In the invariants of the loop, this is the number of completed iterations: 0 before the first iteration, and the number of elements after the last one.
-+ In the body, including in the invariants of a nested loop, it is also the position of the current element, from 0: the current element is not counted until its iteration completes.
+`values.Position` is a position in `values`, from 0, which is also the number of elements of `values` that the loop has processed before the current iteration:
++ In the invariants of the loop, this is the position of the next element, and the number of completed iterations: 0 before the first iteration, and the number of elements after the last one.
++ In the body, including in the invariants of a nested loop, it is the position of the current element: the current element is not counted until its iteration completes.
 
-You don't have to state that `0 <= values.Index` and that `values.Index` is at most the number of elements of the collection: the verifier knows it. For a collection such as `List<T>`, the number of elements is also its `Count`.
+You don't have to state that `0 <= values.Position` and that `values.Position` is at most the number of elements of the collection: the verifier knows it. For a collection such as `List<T>`, the number of elements is also its `Count`.
 
-`Index` is available on the collections that a `foreach` loop supports: arrays, `string`, `ReadOnlySpan<T>`, `Span<T>`, and collections that implement `IReadOnlyCollection<T>`, such as `List<T>`, `ImmutableArray<T>`, `Dictionary<TKey, TValue>` or `HashSet<T>`. It is not available on `IEnumerable<T>`: an `IEnumerable<T>` parameter used as a sequence has no `Index`.
+`Position` is available on the collections that a `foreach` loop supports: arrays, `string`, `ReadOnlySpan<T>`, `Span<T>`, and collections that implement `IReadOnlyCollection<T>`, such as `List<T>`, `ImmutableArray<T>`, `Dictionary<TKey, TValue>` or `HashSet<T>`. It is not available on `IEnumerable<T>`: an `IEnumerable<T>` parameter used as a sequence has no `Position`.
 
-If the type of the collection has its own member named `Index`, C# uses that member instead, and it is not the index of the loop.
+If the type of the collection has its own member named `Position`, C# uses that member instead, and it is not the position in the loop.
 
-`Index` can only be used in the condition of an invariant, and it has no value at runtime: never use it elsewhere.
+`Position` can only be used in the condition of an invariant, and it has no value at runtime: never use it elsewhere.
 
 #### Writing the collection
 
 `<collection>` is not evaluated: it only designates the loop. It must be written as a name or as a chain of member accesses with no evaluation in it, such as `values`, `this.values`, `order.Lines` or `row.Cells`. It starts with a local variable, a parameter, `this`, a field or a property, followed by fields or properties. A method call, an element access such as `lists[0]`, an operator or any other expression is reported as an error.
 
-The collection of `Index` and that of the `foreach` statement must designate the same variables, fields and properties, in the same order, but `this.` can be added or left out: `values.Index` and `this.values.Index` are the same.
+The collection of `Position` and that of the `foreach` statement must designate the same variables, fields and properties, in the same order, but `this.` can be added or left out: `values.Position` and `this.values.Position` are the same.
 
 #### Nested loops
 
-In nested loops, each loop has its own index, and an invariant can use the index of any enclosing `foreach` loop. If several enclosing loops have the same collection, `Index` designates the innermost one.
+In nested loops, each loop has its own position, and an invariant can use the position in any enclosing `foreach` loop. If several enclosing loops have the same collection, `Position` designates the innermost one.
 
 ```cs
 /// <precondition condition="table.Rows.Count <= 1000 && table.Columns.Count <= 1000"/>
@@ -129,11 +129,11 @@ int CountCells(Table table)
     int count = 0;
     foreach (Row row in table.Rows)
     {
-        Loop.Invariant(count == table.Rows.Index * table.Columns.Count);
+        Loop.Invariant(count == table.Rows.Position * table.Columns.Count);
 
         foreach (Column column in table.Columns)
         {
-            Loop.Invariant(count == table.Rows.Index * table.Columns.Count + table.Columns.Index);
+            Loop.Invariant(count == table.Rows.Position * table.Columns.Count + table.Columns.Position);
 
             count = count + 1;
         }
@@ -143,7 +143,7 @@ int CountCells(Table table)
 }
 ```
 
-In the inner invariant, `table.Rows.Index` is the position of the current row, and `table.Columns.Index` the number of columns already counted in that row.
+In the inner invariant, `table.Rows.Position` is the position of the current row, and `table.Columns.Position` the number of columns already counted in that row.
 
 ### Variables an invariant can use
 
@@ -219,7 +219,7 @@ int AtLeastOnce(int n)
 }
 ```
 
-A `foreach` loop, with `Index`:
+A `foreach` loop, with `Position`:
 
 ```cs
 /// <postcondition condition="result >= 0 && result <= values.Count"/>
@@ -228,7 +228,7 @@ int CountPositive(List<int> values)
     int count = 0;
     foreach (int x in values)
     {
-        Loop.Invariant(0 <= count && count <= values.Index);
+        Loop.Invariant(0 <= count && count <= values.Position);
 
         if (x > 0)
             count = count + 1;
@@ -245,8 +245,8 @@ The following uses are reported as unsupported features when the code is verifie
 | Code | Error |
 |---|---|
 | CAWD6011 | A call of `Loop.Invariant` that is not among the first statements of the body of a `while`, `for` or `foreach` loop, or the last statements of the body of a `do` loop, or a body that is not a block |
-| CAWD6012 | `Index` outside the condition of an invariant |
-| CAWD6013 | `Index` on an expression that is not a name or a chain of member accesses, or that is not the collection of an enclosing `foreach` loop |
+| CAWD6012 | `Position` outside the condition of an invariant |
+| CAWD6013 | `Position` on an expression that is not a name or a chain of member accesses, or that is not the collection of an enclosing `foreach` loop |
 | CAWD6014 | An invariant that uses a variable that doesn't exist yet when the invariant is checked |
 
 An invariant that doesn't hold is reported as a verification error, on the invariant.

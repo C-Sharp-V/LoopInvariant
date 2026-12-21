@@ -8,14 +8,14 @@
 
         <AssemblyName>CSharpV.LoopInvariant</AssemblyName>
         <RootNamespace>CSharpV.Contracts</RootNamespace>
-        <Version>1.0.0</Version>
+        <Version>2.0.0</Version>
         <Authors>David Le Bansais</Authors>
         <Company>C-Sharp-V</Company>
         <Product />
         <Description>Provides support for C#V loop invariants.</Description>
         <Copyright>Copyright © 2026 C-Sharp-V</Copyright>
-        <AssemblyVersion>1.0.0.1</AssemblyVersion>
-        <FileVersion>1.0.0.1</FileVersion>
+        <AssemblyVersion>2.0.0.2</AssemblyVersion>
+        <FileVersion>2.0.0.2</FileVersion>
         <RepositoryUrl>https://github.com/C-Sharp-V/LoopInvariant</RepositoryUrl>
         <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
 
