@@ -34,7 +34,7 @@ With an earlier language version, the package adds nothing to your project.
 
 ```xml
 <ItemGroup>
-    <PackageReference Include="C-Sharp-V.LoopInvariant" Version="2.0.0">
+    <PackageReference Include="C-Sharp-V.LoopInvariant" Version="2.1.0">
         <PrivateAssets>all</PrivateAssets>
     </PackageReference>
 </ItemGroup>
@@ -122,8 +122,8 @@ The collection of `Position` and that of the `foreach` statement must designate 
 In nested loops, each loop has its own position, and an invariant can use the position in any enclosing `foreach` loop. If several enclosing loops have the same collection, `Position` designates the innermost one.
 
 ```cs
-/// <precondition condition="table.Rows.Count <= 1000 && table.Columns.Count <= 1000"/>
-/// <postcondition condition="result == table.Rows.Count * table.Columns.Count"/>
+/// <precondition cref="ArgumentException" condition="table.Rows.Count &lt;= 1000 &amp;&amp; table.Columns.Count &lt;= 1000"/>
+/// <postcondition condition="result == (long)table.Rows.Count * table.Columns.Count"/>
 int CountCells(Table table)
 {
     int count = 0;
@@ -145,6 +145,63 @@ int CountCells(Table table)
 
 In the inner invariant, `table.Rows.Position` is the position of the current row, and `table.Columns.Position` the number of columns already counted in that row.
 
+### Proving that a loop ends
+
+The verifier proves that every loop ends. It finds the reason by itself for most loops, such as `for (int i = 0; i < n; i++)`, and reports an error when it cannot.
+
+You can help the verifier using `Loop.Decreases`, and a value that decreases in each iteration:
+
+```cs
+while (left > 0 || right > 0)
+{
+    Loop.Invariant(left >= 0 && right >= 0);
+    Loop.Decreases((long)left + right);
+
+    if (left > 0)
+        left--;
+    else
+        right--;
+}
+```
+
+In the example above only one of the two variables decreases in each iteration, so neither of them proves alone that the loop ends. Their sum does. If the value can be too large for an `int`, convert one of its operands, as with `(long)left` here.
+
+The value is an integer, and in each iteration:
++ It is at least 0 at the start of the iteration. This is usually known from the condition of the loop, or from an invariant.
++ It is lower at the end of the iteration. It can be negative after the last one.
+
+An iteration that ends with `break` has nothing to prove.
+
+If the condition of the loop calls a method, or reads something that changes by itself such as the time of a `Stopwatch`, the verifier doesn't know in the body that the condition was true. Test it in the body instead, with `break`: `while (true) { Loop.Decreases(i); if (i <= 0 || watch.Elapsed >= limit) break; ... }`.
+
+Similarly to `Loop.Invariant`, `Loop.Decreases` has no effect at runtime. Write it once per loop, after the invariants.
+
+Using `Loop.Decreases` in a `foreach` loop is an error, since such a loop always ends.
+
+#### Several values
+
+Sometimes one value decreases while another starts again. Write both values, the one that starts again last:
+
+```cs
+while (row > 0 || column > 0)
+{
+    Loop.Invariant(row >= 0 && column >= 0);
+    Loop.Decreases(row, column);
+
+    if (column > 0)
+    {
+        column--;
+    }
+    else
+    {
+        row--;
+        column = 5;
+    }
+}
+```
+
+The values are compared in order: in each iteration, `row` decreases, or `row` doesn't change and `column` decreases. Here `row + column` would be refused, since it increases when `row` decreases.
+
 ### Variables an invariant can use
 
 An invariant is checked when the condition of the loop is evaluated, where the variables declared in the body don't exist. An invariant cannot use:
@@ -152,16 +209,18 @@ An invariant is checked when the condition of the loop is evaluated, where the v
 + A local variable declared in the body of a `do` loop, before the invariants. This restriction comes from the way the invariant is implemented, and could be lifted in the future.
 + A pattern variable declared in the condition of the loop, such as `n` in `while (o is Node n)`, because the invariant is checked before the condition is evaluated: the first time, `n` has no value, and the following times, it still holds the value of the previous iteration.
 
+The same rules apply to the values of `Loop.Decreases`.
+
 An invariant can use the variables declared before the loop, including those declared in the body of an enclosing loop, and the iteration variable of an enclosing `foreach` loop. Store a value that the invariant needs in a variable declared before the loop.
 
 ## Examples
 
-All examples have `using CSharpV.Contracts;`.
+All examples have `using System;` and `using CSharpV.Contracts;`.
 
 A `for` loop:
 
 ```cs
-/// <precondition condition="n >= 0"/>
+/// <precondition cref="ArgumentException" condition="n >= 0"/>
 /// <postcondition condition="result == n"/>
 int Count(int n)
 {
@@ -181,7 +240,7 @@ int Count(int n)
 A `while` loop, whose invariant also proves that `sum` doesn't overflow:
 
 ```cs
-/// <precondition condition="n >= 0 && n < 1000"/>
+/// <precondition cref="ArgumentException" condition="n >= 0 &amp;&amp; n &lt; 1000"/>
 /// <postcondition condition="result == 2 * n"/>
 int Double(int n)
 {
@@ -222,7 +281,7 @@ int AtLeastOnce(int n)
 A `foreach` loop, with `Position`:
 
 ```cs
-/// <postcondition condition="result >= 0 && result <= values.Count"/>
+/// <postcondition condition="result >= 0 &amp;&amp; result &lt;= values.Count"/>
 int CountPositive(List<int> values)
 {
     int count = 0;
@@ -238,18 +297,51 @@ int CountPositive(List<int> values)
 }
 ```
 
+A `while` loop that merges two sorted arrays, whose end cannot be proved without `Loop.Decreases`:
+
+```cs
+/// <precondition cref="ArgumentException" condition="first.Length &lt;= 1000 &amp;&amp; second.Length &lt;= 1000"/>
+int[] Merge(int[] first, int[] second)
+{
+    int[] merged = new int[first.Length + second.Length];
+    int i = 0;
+    int j = 0;
+
+    while (i < first.Length || j < second.Length)
+    {
+        Loop.Invariant(0 <= i && i <= first.Length);
+        Loop.Invariant(0 <= j && j <= second.Length);
+        Loop.Decreases(first.Length - i + second.Length - j);
+
+        if (j == second.Length || (i < first.Length && first[i] <= second[j]))
+        {
+            merged[i + j] = first[i];
+            i++;
+        }
+        else
+        {
+            merged[i + j] = second[j];
+            j++;
+        }
+    }
+
+    return merged;
+}
+```
+
 ## Errors
 
 The following uses are reported as unsupported features when the code is verified:
 
 | Code | Error |
 |---|---|
-| CAWD6011 | A call of `Loop.Invariant` that is not among the first statements of the body of a `while`, `for` or `foreach` loop, or the last statements of the body of a `do` loop, or a body that is not a block |
+| CAWD6011 | A call of `Loop.Invariant` or `Loop.Decreases` that is not among the first statements of the body of a `while`, `for` or `foreach` loop, or the last statements of the body of a `do` loop, or a body that is not a block |
 | CAWD6012 | `Position` outside the condition of an invariant |
 | CAWD6013 | `Position` on an expression that is not a name or a chain of member accesses, or that is not the collection of an enclosing `foreach` loop |
-| CAWD6014 | An invariant that uses a variable that doesn't exist yet when the invariant is checked |
+| CAWD6014 | An invariant, or a value of `Loop.Decreases`, that uses a variable that doesn't exist yet when it is checked |
+| CAWD6016 | A second call of `Loop.Decreases` in the same loop, a call in a `foreach` loop, a call with an array instead of several values, or a value whose type is not an integer type, such as `char` |
 
-An invariant that doesn't hold is reported as a verification error, on the invariant.
+An invariant that doesn't hold is reported as a verification error, on the invariant. A value that doesn't decrease, or that has no lower bound, is reported on the call of `Loop.Decreases`.
 
 ## Specification
 
