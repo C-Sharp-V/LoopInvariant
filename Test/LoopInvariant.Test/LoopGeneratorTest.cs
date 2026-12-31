@@ -69,7 +69,7 @@ internal class LoopGeneratorTest
 
     [Test]
     public void TestToolVersion()
-        => Assert.That(LoopGenerator.ToolVersion, Is.EqualTo("2.0.0"));
+        => Assert.That(LoopGenerator.ToolVersion, Is.EqualTo("2.1.0"));
 
     [Test]
     public void TestUsageCompiles()
@@ -161,9 +161,46 @@ internal class LoopGeneratorTest
     }
 
     [Test]
-    public void TestInvariantIsRemoved()
+    [TestCase("i", true)]
+    [TestCase("i, j", true)]
+    [TestCase("i, j, big, small", true)]
+    [TestCase("(long)i + j", true)]
+    [TestCase("", false)]
+    [TestCase("real", false)]
+    [TestCase("huge", false)]
+    public void TestDecreasesArguments(string arguments, bool isAccepted)
     {
-        const string Source = """
+        string Source = $$"""
+            namespace Sample;
+
+            using CSharpV.Contracts;
+
+            internal static class Usage
+            {
+                public static void Run(int i, int j, long big, byte small, double real, ulong huge)
+                {
+                    while (i > 0)
+                    {
+                        Loop.Decreases({{arguments}});
+
+                        i = i - 1;
+                    }
+                }
+            }
+            """;
+
+        Compilation Compilation = Generation.Run(Source, LanguageVersion.CSharp14, out _);
+
+        Assert.That(Generation.GetProblems(Compilation), isAccepted ? Is.Empty : Is.Not.Empty);
+    }
+
+    [Test]
+    [TestCase("Invariant(Fail() > 0)")]
+    [TestCase("Decreases(Fail())")]
+    [TestCase("Decreases(i, Fail(), Fail())")]
+    public void TestCallIsRemoved(string call)
+    {
+        string Source = $$"""
             namespace Sample;
 
             using System;
@@ -176,7 +213,7 @@ internal class LoopGeneratorTest
                     int i = 0;
                     while (i < 3)
                     {
-                        Loop.Invariant(Fail());
+                        Loop.{{call}};
 
                         i = i + 1;
                     }
@@ -184,7 +221,7 @@ internal class LoopGeneratorTest
                     return i;
                 }
 
-                private static bool Fail() => throw new InvalidOperationException();
+                private static int Fail() => throw new InvalidOperationException();
             }
             """;
 
@@ -234,7 +271,7 @@ internal class LoopGeneratorTest
 
         using IDisposable Scope = Assert.EnterMultipleScope();
         Assert.That(Attribute?.Tool, Is.EqualTo("C-Sharp-V.LoopInvariant"));
-        Assert.That(Attribute?.Version, Is.EqualTo("2.0.0"));
+        Assert.That(Attribute?.Version, Is.EqualTo("2.1.0"));
     }
 
     private static string GetExtensionReceiver(SemanticModel model, MemberAccessExpressionSyntax access)

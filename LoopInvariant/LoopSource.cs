@@ -24,7 +24,7 @@ internal static class LoopSource
         namespace CSharpV.Contracts;
 
         /// <summary>
-        /// States the invariants of loops, for the C#V contract verification.
+        /// States the invariants of loops and why they end, for the C#V contract verification.
         /// </summary>
         [global::System.CodeDom.Compiler.GeneratedCode("{{toolName}}", "{{toolVersion}}")]
         [global::System.Diagnostics.CodeAnalysis.ExcludeFromCodeCoverage]
@@ -36,6 +36,16 @@ internal static class LoopSource
             /// <param name="condition">The condition that holds each time the condition of the loop is evaluated.</param>
             [global::System.Diagnostics.Conditional("CSHARPV_NEVER_DEFINED")]
             public static void Invariant(bool condition)
+            {
+            }
+
+            /// <summary>
+            /// States why the enclosing loop ends: a value that decreases in each iteration. The call is removed by the compiler, with the evaluation of its arguments.
+            /// </summary>
+            /// <param name="value">The value, which is at least 0 at the start of each iteration, and lower at its end.</param>
+            /// <param name="nextValues">Values compared in order after <paramref name="value"/>: each can have any value after an iteration where one of those before it decreases.</param>
+            [global::System.Diagnostics.Conditional("CSHARPV_NEVER_DEFINED")]
+            public static void Decreases(long value, params long[] nextValues)
             {
             }
 

@@ -6,7 +6,7 @@ using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
 /// <summary>
-/// Adds the <c>CSharpV.Contracts.Loop</c> class, which states loop invariants, to a project that uses C# 14 or later.
+/// Adds the <c>CSharpV.Contracts.Loop</c> class, which states loop invariants and why loops end, to a project that uses C# 14 or later.
 /// </summary>
 [Generator(LanguageNames.CSharp)]
 public sealed class LoopGenerator : IIncrementalGenerator
